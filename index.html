@@ -217,6 +217,31 @@
       </form>
     </dialog>
 
+    <dialog id="name-picker-dialog" class="dialog dialog--picker" aria-labelledby="name-picker-title">
+      <div class="dialog__inner name-picker">
+        <header class="name-picker__head">
+          <h3 id="name-picker-title" class="name-picker__title">Обрати імʼя</h3>
+          <button type="button" class="btn btn--text name-picker__close" id="name-picker-close" aria-label="Закрити">
+            ×
+          </button>
+        </header>
+        <label class="visually-hidden" for="name-picker-filter">Пошук імені</label>
+        <input
+          id="name-picker-filter"
+          class="name-picker__filter"
+          type="search"
+          placeholder="Пошук…"
+          autocomplete="off"
+          enterkeyhint="search"
+        />
+        <p class="name-picker__meta" id="name-picker-meta" aria-live="polite"></p>
+        <ul class="name-picker__list" id="name-picker-list" role="listbox" aria-label="Королівські імена"></ul>
+        <div class="name-picker__foot">
+          <button type="button" class="btn btn--ghost" id="name-picker-cancel">Скасувати</button>
+        </div>
+      </div>
+    </dialog>
+
     <script src="js/storage.js" defer></script>
     <script src="js/scoring.js" defer></script>
     <script src="js/app.js" defer></script>
