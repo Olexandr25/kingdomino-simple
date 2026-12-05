@@ -1139,6 +1139,7 @@ button.btn--primary:is(:hover, :focus, :active),
 
 .dialog--picker {
   width: min(94vw, 360px);
+  height: min(78dvh, 520px);
   max-height: min(78dvh, 520px);
 }
 
@@ -1146,7 +1147,8 @@ button.btn--primary:is(:hover, :focus, :active),
   display: flex;
   flex-direction: column;
   gap: 0.45rem;
-  max-height: min(78dvh, 520px);
+  height: 100%;
+  max-height: 100%;
   padding: 0.75rem 0.8rem 0.7rem;
 }
 
@@ -1204,8 +1206,7 @@ button.btn--primary:is(:hover, :focus, :active),
   padding: 0;
   overflow: auto;
   flex: 1 1 auto;
-  min-height: 10rem;
-  max-height: min(48dvh, 340px);
+  min-height: 0;
   border: 1px solid var(--line);
   border-radius: 10px;
   background: #141e19;
