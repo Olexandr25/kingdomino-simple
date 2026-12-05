@@ -154,11 +154,18 @@
     btnRulesBack: document.getElementById("btn-rules-back"),
     dialog: document.getElementById("confirm-dialog"),
     confirmMessage: document.getElementById("confirm-message"),
+    namePicker: document.getElementById("name-picker-dialog"),
+    namePickerFilter: document.getElementById("name-picker-filter"),
+    namePickerList: document.getElementById("name-picker-list"),
+    namePickerMeta: document.getElementById("name-picker-meta"),
+    namePickerClose: document.getElementById("name-picker-close"),
+    namePickerCancel: document.getElementById("name-picker-cancel"),
   };
 
   let state = loadState();
   let rulesReturnView = "home";
   let confirmResolver = null;
+  let namePickerPlayerId = null;
 
   function persist() {
     state = saveState(state);
@@ -167,8 +174,10 @@
   function ensureStarterPlayers() {
     let dirty = false;
     if (state.players.length === 0) {
-      const p1 = createPlayer("Гравець 1", "pink", []);
-      const p2 = createPlayer("Гравець 2", "yellow", [p1]);
+      const n1 = randomKingName([]);
+      const n2 = randomKingName([n1]);
+      const p1 = createPlayer(n1, "pink", []);
+      const p2 = createPlayer(n2, "yellow", [p1]);
       state.players = [p1, p2];
       dirty = true;
     }
@@ -310,23 +319,30 @@
 
       li.innerHTML = `
         <div class="player__name-row">
-          <label class="visually-hidden" for="player-name-${player.id}">Імʼя</label>
-          <input
-            id="player-name-${player.id}"
-            class="player__name"
-            type="text"
-            maxlength="28"
-            autocomplete="off"
-            aria-label="Імʼя гравця ${index + 1}"
-            value="${escapeAttr(player.name)}"
-          />
           <button
             type="button"
-            class="btn btn--text btn--name-dice"
-            data-action="random-name"
-            aria-label="Випадкове королівське імʼя"
-            title="Випадкове королівське імʼя"
-          >Випадково</button>
+            id="player-name-${player.id}"
+            class="player__name"
+            data-action="pick-name"
+            aria-label="Імʼя гравця ${index + 1}: ${escapeAttr(player.name)}. Відкрити список"
+            title="Обрати зі списку"
+          >${escapeAttr(player.name)}</button>
+          <div class="player__name-actions">
+            <button
+              type="button"
+              class="btn btn--text btn--name-dice"
+              data-action="random-name"
+              aria-label="Випадкове королівське імʼя"
+              title="Випадкове королівське імʼя"
+            >Випадково</button>
+            <button
+              type="button"
+              class="btn btn--text btn--name-list"
+              data-action="pick-name"
+              aria-label="Обрати зі списку імен"
+              title="Обрати зі списку"
+            >Список</button>
+          </div>
         </div>
         <span class="player__score">${score}</span>
         <div class="player__footer">
@@ -422,8 +438,8 @@
     if (state.players.length >= MAX_PLAYERS) return;
     const color = nextAvailableColor(state.players);
     if (!color) return;
-    const n = state.players.length + 1;
-    state.players.push(createPlayer(`Гравець ${n}`, color, state.players));
+    const taken = state.players.map((p) => p.name);
+    state.players.push(createPlayer(randomKingName(taken), color, state.players));
     persist();
     renderPlayers();
   }
@@ -444,6 +460,95 @@
     const others = state.players.filter((p) => p.id !== playerId).map((p) => p.name);
     player.name = randomKingName(others);
     persist();
+    renderPlayers();
+  }
+
+  function takenKingNames(excludePlayerId) {
+    return new Set(
+      state.players
+        .filter((p) => p.id !== excludePlayerId)
+        .map((p) => String(p.name || "").trim().toLowerCase())
+        .filter(Boolean)
+    );
+  }
+
+  function filterKingNames(query) {
+    const q = String(query || "")
+      .trim()
+      .toLowerCase();
+    if (!q) return KING_NAMES.slice();
+    return KING_NAMES.filter((name) => name.toLowerCase().includes(q));
+  }
+
+  function renderNamePickerList() {
+    if (!els.namePickerList || !namePickerPlayerId) return;
+    const taken = takenKingNames(namePickerPlayerId);
+    const player = state.players.find((p) => p.id === namePickerPlayerId);
+    const current = String(player?.name || "")
+      .trim()
+      .toLowerCase();
+    const filtered = filterKingNames(els.namePickerFilter?.value);
+    const available = filtered.filter((name) => !taken.has(name.toLowerCase())).length;
+
+    if (els.namePickerMeta) {
+      els.namePickerMeta.textContent =
+        filtered.length === 0
+          ? "Нічого не знайдено"
+          : `Показано ${filtered.length} · вільних ${available}`;
+    }
+
+    els.namePickerList.innerHTML = filtered
+      .map((name) => {
+        const key = name.toLowerCase();
+        const isTaken = taken.has(key);
+        const isCurrent = key === current;
+        return `
+          <li>
+            <button
+              type="button"
+              class="name-picker__option${isCurrent ? " is-current" : ""}${isTaken ? " is-taken" : ""}"
+              data-name="${escapeAttr(name)}"
+              role="option"
+              aria-selected="${isCurrent ? "true" : "false"}"
+              ${isTaken ? "disabled" : ""}
+              title="${isTaken ? "Зайнято іншим гравцем" : name}"
+            >
+              <span class="name-picker__option-label">${escapeAttr(name)}</span>
+              ${isTaken ? '<span class="name-picker__tag">зайнято</span>' : ""}
+              ${!isTaken && isCurrent ? '<span class="name-picker__tag name-picker__tag--current">зараз</span>' : ""}
+            </button>
+          </li>
+        `;
+      })
+      .join("");
+  }
+
+  function openNamePicker(playerId) {
+    const player = state.players.find((p) => p.id === playerId);
+    if (!player || !els.namePicker) return;
+    namePickerPlayerId = playerId;
+    if (els.namePickerFilter) els.namePickerFilter.value = "";
+    renderNamePickerList();
+    els.namePicker.showModal();
+    requestAnimationFrame(() => {
+      els.namePickerFilter?.focus();
+    });
+  }
+
+  function closeNamePicker() {
+    if (els.namePicker?.open) els.namePicker.close();
+    namePickerPlayerId = null;
+  }
+
+  function assignPickedName(name) {
+    if (!namePickerPlayerId) return;
+    const player = state.players.find((p) => p.id === namePickerPlayerId);
+    if (!player) return;
+    const taken = takenKingNames(namePickerPlayerId);
+    if (taken.has(String(name).trim().toLowerCase())) return;
+    player.name = name;
+    persist();
+    closeNamePicker();
     renderPlayers();
   }
 
@@ -567,17 +672,6 @@
   els.btnSaveScore.addEventListener("click", saveScoreAndBack);
   els.btnReset.addEventListener("click", resetAll);
 
-  els.playersList.addEventListener("input", (event) => {
-    const input = event.target.closest(".player__name");
-    if (!input) return;
-    const li = input.closest(".player");
-    const player = state.players.find((p) => p.id === li.dataset.id);
-    if (!player) return;
-    player.name = input.value;
-    persist();
-    renderLeaderBanner();
-  });
-
   els.playersList.addEventListener("click", (event) => {
     const btn = event.target.closest("[data-action]");
     if (!btn || btn.disabled) return;
@@ -588,6 +682,29 @@
     if (btn.dataset.action === "remove") removePlayer(id);
     if (btn.dataset.action === "color") setPlayerColor(id, btn.dataset.color);
     if (btn.dataset.action === "random-name") assignRandomName(id);
+    if (btn.dataset.action === "pick-name") openNamePicker(id);
+  });
+
+  els.namePickerFilter?.addEventListener("input", () => {
+    renderNamePickerList();
+  });
+
+  els.namePickerList?.addEventListener("click", (event) => {
+    const option = event.target.closest(".name-picker__option");
+    if (!option || option.disabled) return;
+    assignPickedName(option.dataset.name);
+  });
+
+  els.namePickerClose?.addEventListener("click", closeNamePicker);
+  els.namePickerCancel?.addEventListener("click", closeNamePicker);
+
+  els.namePicker?.addEventListener("close", () => {
+    namePickerPlayerId = null;
+    if (els.namePickerFilter) els.namePickerFilter.value = "";
+  });
+
+  els.namePicker?.addEventListener("click", (event) => {
+    if (event.target === els.namePicker) closeNamePicker();
   });
 
   els.regionsList.addEventListener("input", (event) => {
