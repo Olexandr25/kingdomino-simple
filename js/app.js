@@ -332,14 +332,14 @@
               type="button"
               class="btn btn--text btn--name-dice"
               data-action="random-name"
-              aria-label="Випадкове королівське імʼя"
+              aria-label="Випадково"
               title="Випадкове королівське імʼя"
             >Випадково</button>
             <button
               type="button"
               class="btn btn--text btn--name-list"
               data-action="pick-name"
-              aria-label="Обрати зі списку імен"
+              aria-label="Список"
               title="Обрати зі списку"
             >Список</button>
           </div>
