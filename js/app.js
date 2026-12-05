@@ -234,17 +234,8 @@
       const canRemove = state.players.length > MIN_PLAYERS;
 
       li.innerHTML = `
-        <div class="player__head">
-          <label class="player__label" for="player-name-${player.id}">Імʼя</label>
-          <button
-            type="button"
-            class="btn btn--text btn--name-dice"
-            data-action="random-name"
-            aria-label="Випадкове королівське імʼя"
-            title="Випадкове королівське імʼя"
-          >Випадково</button>
-        </div>
         <div class="player__name-row">
+          <label class="visually-hidden" for="player-name-${player.id}">Імʼя</label>
           <input
             id="player-name-${player.id}"
             class="player__name"
@@ -254,14 +245,23 @@
             aria-label="Імʼя гравця ${index + 1}"
             value="${escapeAttr(player.name)}"
           />
+          <button
+            type="button"
+            class="btn btn--text btn--name-dice"
+            data-action="random-name"
+            aria-label="Випадкове королівське імʼя"
+            title="Випадкове королівське імʼя"
+          >Випадково</button>
         </div>
         <span class="player__score">${score}</span>
-        ${colorSwatchesHtml(player)}
-        <div class="player__meta">
-          ${maxScore > 0 && leaderIds.has(player.id) ? '<span class="player__badge">Лідер</span>' : ""}
-          <div class="player__actions">
-            <button type="button" class="btn btn--secondary btn--compact" data-action="score">Підрахунок</button>
-            <button type="button" class="btn btn--icon" data-action="remove" aria-label="Видалити гравця" ${canRemove ? "" : "disabled"}>×</button>
+        <div class="player__footer">
+          ${colorSwatchesHtml(player)}
+          <div class="player__meta">
+            ${maxScore > 0 && leaderIds.has(player.id) ? '<span class="player__badge">Лідер</span>' : ""}
+            <div class="player__actions">
+              <button type="button" class="btn btn--secondary btn--compact" data-action="score">Підрахунок</button>
+              <button type="button" class="btn btn--icon" data-action="remove" aria-label="Видалити гравця" ${canRemove ? "" : "disabled"}>×</button>
+            </div>
           </div>
         </div>
       `;
